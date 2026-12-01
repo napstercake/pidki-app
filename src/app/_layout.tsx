@@ -11,10 +11,6 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import { Image } from "react-native";
 import "react-native-reanimated";
-//import { OneSignal } from "react-native-onesignal";
-
-//OneSignal.initialize(process.env.EXPO_PUBLIC_ONESIGNAL_APP_ID!);
-//OneSignal.Notifications.requestPermission(true);
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
