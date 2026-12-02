@@ -79,9 +79,9 @@ export default function RootLayout() {
   }
 
   return (
-    <AuthProvider>
-      <SplashController />
-      <QueryClientProvider client={queryClient}>
+    <QueryClientProvider client={queryClient}>
+      <AuthProvider>
+        <SplashController />
         <ThemeProvider theme={theme}>
           <Stack>
             <Stack.Screen name="(auth)" options={{ headerShown: false }} />
@@ -112,7 +112,7 @@ export default function RootLayout() {
           </Stack>
           <StatusBar style="light" />
         </ThemeProvider>
-      </QueryClientProvider>
-    </AuthProvider>
+      </AuthProvider>
+    </QueryClientProvider>
   );
 }

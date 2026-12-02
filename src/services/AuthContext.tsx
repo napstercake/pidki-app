@@ -1,5 +1,6 @@
 import { User } from '@/types/api';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useQueryClient } from '@tanstack/react-query';
 import React, { createContext, ReactNode, useContext, useEffect, useState } from 'react';
 import { AuthApi } from './api/auth';
 
@@ -28,6 +29,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [token, setToken] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [initializing, setInitializing] = useState(true);
+  const queryClient = useQueryClient();
+
+  // Drop every cached server response so one account's data never shows for another.
+  const clearUserData = () => {
+    queryClient.cancelQueries();
+    queryClient.clear();
+  };
 
   useEffect(() => {
     const load = async () => {
@@ -61,6 +69,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       const res = await AuthApi.login({ email, password });
       if (res.success && res.data.token) {
         await AsyncStorage.setItem('authToken', res.data.token);
+        clearUserData();
         setToken(res.data.token);
         setUser(res.data.user);
         setLoading(false);
@@ -81,6 +90,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       const res = await AuthApi.signup(userData);
       if (res.success && res.data.token) {
         await AsyncStorage.setItem('authToken', res.data.token);
+        clearUserData();
         setToken(res.data.token);
         setUser(res.data.user);
         setLoading(false);
@@ -108,6 +118,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       const res = await AuthApi.verifyEmail(verificationToken);
       if (res.success && res.data.token) {
         await AsyncStorage.setItem('authToken', res.data.token);
+        clearUserData();
         setToken(res.data.token);
         setUser(res.data.user);
         setLoading(false);
@@ -128,6 +139,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       // Clear the user last so signed-in screens never render without one.
       setUser(null);
       setToken(null);
+      clearUserData();
       setLoading(false);
     }
   };

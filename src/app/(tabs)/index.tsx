@@ -123,7 +123,7 @@ export default function HomeScreen() {
                   </Text>
                   <Button
                     title="Crear"
-                    onPress={() => {}}
+                    onPress={() => router.push("/circle/create")}
                     marginTop="m"
                     variant="primary2"
                     size="large"
