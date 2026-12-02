@@ -1,3 +1,4 @@
+import { LoadingSpinner } from "@/components/authorable";
 import { Redirect, Tabs, router } from "expo-router";
 import React from "react";
 import { TouchableOpacity } from "react-native";
@@ -167,9 +168,13 @@ function TabLayoutContent() {
 }
 
 export default function TabLayout() {
-  const { user, loading } = useAuth();
+  const { user, initializing } = useAuth();
 
-  if (!loading && !user) {
+  if (initializing) {
+    return <LoadingSpinner fullScreen />;
+  }
+
+  if (!user) {
     return <Redirect href="/(auth)/sign-in" />;
   }
 

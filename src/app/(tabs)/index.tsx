@@ -122,7 +122,7 @@ export default function HomeScreen() {
                     Aún no eres miembro de ningún círculo
                   </Text>
                   <Button
-                    title="Unirme"
+                    title="Crear"
                     onPress={() => {}}
                     marginTop="m"
                     variant="primary2"

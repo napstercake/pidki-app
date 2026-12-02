@@ -12,6 +12,8 @@ interface AuthContextProps {
   user: User | null;
   token: string | null;
   loading: boolean;
+  /** True only while the stored session is being restored at launch. */
+  initializing: boolean;
   login: (email: string, password: string) => Promise<boolean>;
   signup: (userData: { email: string; password: string; firstName: string; lastName: string }) => Promise<SignupResult>;
   verifyEmail: (token: string) => Promise<boolean>;
@@ -25,23 +27,30 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [initializing, setInitializing] = useState(true);
 
   useEffect(() => {
     const load = async () => {
       setLoading(true);
-      const storedToken = await AsyncStorage.getItem('authToken');
-      if (storedToken) {
-        setToken(storedToken);
-        try {
-          const profile = await AuthApi.getProfile(storedToken);
-          setUser(profile.data.user);
-        } catch {
-          setUser(null);
-          setToken(null);
-          await AsyncStorage.removeItem('authToken');
+      try {
+        const storedToken = await AsyncStorage.getItem('authToken');
+        if (storedToken) {
+          setToken(storedToken);
+          try {
+            const profile = await AuthApi.getProfile(storedToken);
+            setUser(profile.data.user);
+          } catch {
+            setUser(null);
+            setToken(null);
+            await AsyncStorage.removeItem('authToken');
+          }
         }
+      } catch (error) {
+        console.log('session restore error:', error);
+      } finally {
+        setLoading(false);
+        setInitializing(false);
       }
-      setLoading(false);
     };
     load();
   }, []);
@@ -113,10 +122,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const logout = async () => {
     setLoading(true);
-    setUser(null);
-    setToken(null);
-    await AsyncStorage.removeItem('authToken');
-    setLoading(false);
+    try {
+      await AsyncStorage.removeItem('authToken');
+    } finally {
+      // Clear the user last so signed-in screens never render without one.
+      setUser(null);
+      setToken(null);
+      setLoading(false);
+    }
   };
 
   const refreshUser = async () => {
@@ -130,7 +143,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   };
 
   return (
-    <AuthContext.Provider value={{ user, token, loading, login, signup, verifyEmail, logout, refreshUser }}>
+    <AuthContext.Provider value={{ user, token, loading, initializing, login, signup, verifyEmail, logout, refreshUser }}>
       {children}
     </AuthContext.Provider>
   );

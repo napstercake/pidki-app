@@ -1,11 +1,11 @@
 import Gradient from "@/components/authorable/Gradient";
-import { AuthProvider } from "@/services/AuthContext";
+import { AuthProvider, useAuth } from "@/services/AuthContext";
 import theme from "@/theme";
 import { ThemeProvider } from "@shopify/restyle";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useFonts } from "expo-font";
-import { Stack } from "expo-router";
+import { Stack, useSegments } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
@@ -27,18 +27,36 @@ export const unstable_settings = {
   anchor: "(tabs)",
 };
 
+// Don't keep users on the splash if restoring the session is slow.
+const SPLASH_MAX_WAIT_MS = 5000;
+
+/** Hides the splash once the session is known and the right screen is showing. */
+function SplashController() {
+  const { user, initializing } = useAuth();
+  const segments = useSegments();
+  const redirectPending = !user && segments[0] === "(tabs)";
+  const ready = !initializing && !redirectPending;
+
+  useEffect(() => {
+    if (ready) {
+      SplashScreen.hideAsync().catch(() => {});
+      return;
+    }
+    const timeout = setTimeout(() => {
+      SplashScreen.hideAsync().catch(() => {});
+    }, SPLASH_MAX_WAIT_MS);
+    return () => clearTimeout(timeout);
+  }, [ready]);
+
+  return null;
+}
+
 export default function RootLayout() {
   const [loaded] = useFonts({
     PlusJakartaSans: require("../../assets/fonts/PlusJakartaSans-Regular.ttf"),
     "PlusJakartaSans-Bold": require("../../assets/fonts/PlusJakartaSans-Bold.ttf"),
     "PlusJakartaSans-Italic": require("../../assets/fonts/PlusJakartaSans-Italic.ttf"),
   });
-
-  useEffect(() => {
-    if (loaded) {
-      SplashScreen.hideAsync();
-    }
-  }, [loaded]);
 
   if (!loaded) {
     // Async font loading only occurs in development.
@@ -62,6 +80,7 @@ export default function RootLayout() {
 
   return (
     <AuthProvider>
+      <SplashController />
       <QueryClientProvider client={queryClient}>
         <ThemeProvider theme={theme}>
           <Stack>
